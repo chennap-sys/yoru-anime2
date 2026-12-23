@@ -12,7 +12,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getAnimeById, getSeasonEpisodes } from '@/lib/tenrai/catalogue'
 import { generateAllEmbedUrls } from '@/lib/player/embed-url'
-import YoruPlayer from '@/lib/player/YoruPlayer'
+import WatchPlayer from '@/components/player/WatchPlayer'
 import TenraiEpisodeSidebar from '@/components/player/TenraiEpisodeSidebar'
 import type { VideoSource } from '@/lib/tenrai/types'
 
@@ -85,7 +85,7 @@ export default async function WatchPage({
 
           {/* ── Player ───────────────────────────────────────── */}
           <div className="flex-1 min-w-0 space-y-4">
-            <YoruPlayer
+            <WatchPlayer
               sources={sources}
               episodeId={epNum}
               animeId={malId}

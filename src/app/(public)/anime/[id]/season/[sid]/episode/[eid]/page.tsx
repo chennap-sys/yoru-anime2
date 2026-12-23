@@ -11,6 +11,7 @@ import { orderSources } from '@/lib/player/source-order'
 import { generateAllEmbedUrls } from '@/lib/player/embed-url'
 import { getAnimeById } from '@/lib/tenrai/catalogue'
 import YoruPlayer from '@/lib/player/YoruPlayer'
+import WatchPlayer from '@/components/player/WatchPlayer'
 import EpisodeSidebar from '@/components/player/EpisodeSidebar'
 import type { VideoSource } from '@/lib/tenrai/types'
 
@@ -188,7 +189,7 @@ export default async function WatchPage({
 
           {/* ── Colonne player ───────────────────────────────── */}
           <div className="flex-1 min-w-0 space-y-4">
-            <YoruPlayer
+            <WatchPlayer
               sources={sources}
               episodeId={episodeId}
               animeId={animeId}
