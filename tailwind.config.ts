@@ -9,8 +9,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        // YORU backgrounds
+        "yoru-bg": "#0a0a0f",
+        "yoru-surface": "#13131a",
+        // YORU pink accents
+        "yoru-pink": "#e91e8c",
+        "yoru-pink-light": "#ff6bb5",
+        // YORU violet accents
+        "yoru-violet": "#7c3aed",
+        "yoru-violet-light": "#a78bfa",
+      },
+      backgroundColor: {
+        DEFAULT: "#0a0a0f",
       },
     },
   },
