@@ -56,23 +56,23 @@ export default async function AnimeDetailPage({
 
   return (
     <main className="min-h-screen bg-yoru-bg">
-      {/* Cover banner */}
-      <section className="relative h-64 sm:h-80 w-full overflow-hidden bg-yoru-surface">
+      {/* Cover banner — hauteur réduite pour ne pas cacher le contenu */}
+      <section className="relative h-40 sm:h-52 w-full overflow-hidden bg-yoru-surface">
         <div className="absolute inset-0">
-          <ImageWithFallback src={cover} alt={`Bannière de ${anime.title}`} fill className="object-cover opacity-40" />
+          <ImageWithFallback src={cover} alt={`Bannière de ${anime.title}`} fill className="object-cover opacity-30" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-yoru-bg via-yoru-bg/60 to-transparent" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-t from-yoru-bg via-yoru-bg/70 to-transparent" aria-hidden />
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 -mt-32 pb-16">
-        <div className="flex flex-col sm:flex-row gap-8">
-          {/* Poster */}
-          <div className="w-48 sm:w-56 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-yoru-surface border border-white/10">
+      <div className="mx-auto max-w-7xl px-4 -mt-20 pb-16">
+        <div className="flex flex-col sm:flex-row gap-6">
+          {/* Poster — taille réduite */}
+          <div className="w-36 sm:w-44 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-yoru-surface border border-white/10 shadow-2xl">
             <ImageWithFallback src={poster} alt={`Affiche de ${anime.title}`} fill className="object-cover" />
           </div>
 
           {/* Titles + badges */}
-          <div className="space-y-4 pt-32 sm:pt-40">
+          <div className="space-y-4 pt-20 sm:pt-28">
             <div className="space-y-1">
               <h1 className="text-3xl sm:text-4xl font-bold text-white">{anime.title}</h1>
               {anime.title_english && anime.title_english !== anime.title && (
