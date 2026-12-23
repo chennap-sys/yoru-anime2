@@ -11,7 +11,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getAnimeById, getSeasonEpisodes } from '@/lib/tenrai/catalogue'
-import { generateEmbedUrl } from '@/lib/player/embed-url'
+import { generateAllEmbedUrls } from '@/lib/player/embed-url'
 import YoruPlayer from '@/lib/player/YoruPlayer'
 import TenraiEpisodeSidebar from '@/components/player/TenraiEpisodeSidebar'
 import type { VideoSource } from '@/lib/tenrai/types'
@@ -44,27 +44,24 @@ export default async function WatchPage({
     ?? episodePage?.items[epNum - 1]
     ?? null
 
-  // Générer l'URL embed via le pattern configurable
-  const { url: embedUrl, error: embedError } = generateEmbedUrl({
+  // Générer les URLs embed pour tous les fournisseurs configurés
+  const embedSources = generateAllEmbedUrls({
     id: malId,
     title: anime.title,
     episode: epNum,
   })
 
-  if (!embedUrl) {
-    console.error('[YORU] generateEmbedUrl failed:', embedError)
-    notFound()
-  }
+  if (embedSources.length === 0) notFound()
 
-  const sources: VideoSource[] = [{
-    id: 'generated',
+  const sources: VideoSource[] = embedSources.map((s, i) => ({
+    id: `generated-${i}`,
     type: 'iframe',
-    url: embedUrl,
+    url: s.url,
     language: 'unknown',
-    priority: 'primary',
+    priority: i === 0 ? 'primary' : i === 1 ? 'secondary' : 'fallback',
     active: true,
-    provider: 'external',
-  }]
+    provider: s.provider,
+  }))
 
   const totalEpisodes = anime.episodes ?? episodePage?.total ?? 0
   const safeEpisodes  = episodePage?.items ?? []

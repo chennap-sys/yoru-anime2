@@ -8,7 +8,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
 import { orderSources } from '@/lib/player/source-order'
-import { generateEmbedUrl } from '@/lib/player/embed-url'
+import { generateAllEmbedUrls } from '@/lib/player/embed-url'
 import { getAnimeById } from '@/lib/tenrai/catalogue'
 import YoruPlayer from '@/lib/player/YoruPlayer'
 import EpisodeSidebar from '@/components/player/EpisodeSidebar'
@@ -141,26 +141,27 @@ export default async function WatchPage({
   } else {
     const malId = tenraiId ?? animeId
     const { data: anime } = await getAnimeById(malId)
-    const { url: embedUrl, error: embedError } = generateEmbedUrl({
+
+    const embedSources = generateAllEmbedUrls({
       id: malId,
       title: anime?.title ?? undefined,
       episode: episodeNumber,
     })
 
-    if (!embedUrl) {
-      console.error('[YORU] generateEmbedUrl failed:', embedError, { malId, episodeNumber })
+    if (!embedSources.length) {
+      console.error('[YORU] generateAllEmbedUrls returned no sources', { malId, episodeNumber })
       notFound()
     }
 
-    sources = [{
-      id: 'generated',
-      type: 'iframe',
-      url: embedUrl,
+    sources = embedSources.map((s, i) => ({
+      id: `generated-${i}`,
+      type: 'iframe' as const,
+      url: s.url,
       language: 'unknown',
-      priority: 'primary',
+      priority: (i === 0 ? 'primary' : i === 1 ? 'secondary' : 'fallback') as VideoSource['priority'],
       active: true,
-      provider: 'external',
-    }]
+      provider: s.provider,
+    }))
   }
 
   // Timestamp de reprise

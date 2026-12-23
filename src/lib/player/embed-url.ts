@@ -51,6 +51,40 @@ export interface GenerateEmbedUrlResult {
 }
 
 /**
+ * Returns all configured provider patterns as an array.
+ * Patterns are separated by | in NEXT_PUBLIC_VIDEO_PROVIDER_PATTERN.
+ * Example: "https://megaplay.buzz/stream/mal/{id}/{episode}/sub|https://vidcloud.sbs/embed/ani/{id}/{episode}"
+ */
+export function getAllProviderPatterns(): string[] {
+  const raw = process.env.NEXT_PUBLIC_VIDEO_PROVIDER_PATTERN?.trim() || DEFAULT_PATTERN
+  return raw.split('|').map(p => p.trim()).filter(Boolean)
+}
+
+/**
+ * Generates embed URLs for all configured providers.
+ * Returns an array of { url, providerName } for each valid provider.
+ */
+export function generateAllEmbedUrls(options: Omit<GenerateEmbedUrlOptions, 'pattern'>): Array<{ url: string; provider: string }> {
+  const patterns = getAllProviderPatterns()
+  const results: Array<{ url: string; provider: string }> = []
+
+  for (const pattern of patterns) {
+    const { url } = generateEmbedUrl({ ...options, pattern })
+    if (url) {
+      // Extract provider name from URL hostname
+      try {
+        const hostname = new URL(pattern.replace('{id}', '1').replace('{episode}', '1').replace('{title}', 'test')).hostname
+        results.push({ url, provider: hostname })
+      } catch {
+        results.push({ url, provider: `provider-${results.length + 1}` })
+      }
+    }
+  }
+
+  return results
+}
+
+/**
  * Replaces `{id}`, `{title}`, and `{episode}` placeholders in the provider
  * pattern with the supplied values.
  *
