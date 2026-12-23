@@ -5,7 +5,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/studio/ConfirmModal'
 
@@ -29,7 +29,6 @@ const emptyForm: SeasonForm = { season_number: '', title: '', order: '0' }
 
 export default function StudioSeasonsPage() {
   const params = useParams<{ id: string }>()
-  const router = useRouter()
   const animeId = Number(params.id)
 
   const [seasons, setSeasons] = useState<Season[]>([])
@@ -53,7 +52,7 @@ export default function StudioSeasonsPage() {
     setLoading(false)
   }
 
-  useEffect(() => { void fetchSeasons() }, [animeId])
+  useEffect(() => { void fetchSeasons() }, [animeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function startEdit(s: Season) {
     setEditingId(s.id)

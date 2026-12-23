@@ -9,7 +9,6 @@ import { listAnime } from '@/lib/tenrai/catalogue'
 import { SearchBar } from '@/components/catalogue/SearchBar'
 import { FilterBar } from '@/components/catalogue/FilterBar'
 import { CatalogueGrid } from '@/components/catalogue/CatalogueGrid'
-import { Spinner } from '@/components/ui/Spinner'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import type { CatalogueQuery, TenraiAnime } from '@/lib/tenrai/types'
 

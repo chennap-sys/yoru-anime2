@@ -63,7 +63,7 @@ export default async function WatchPage({
   const isAuthenticated = Boolean(user)
 
   // Toutes les requêtes en parallèle
-  const [sourcesResult, episodeResult, seasonsResult, timestampResult] = await Promise.all([
+  const [sourcesResult, episodeResult, , timestampResult] = await Promise.all([
     // Sources vidéo
     supabase
       .from('video_sources')

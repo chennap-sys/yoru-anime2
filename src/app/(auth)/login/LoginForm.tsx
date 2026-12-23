@@ -1,6 +1,6 @@
 'use client'
 import { useState, FormEvent } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createBrowserClient } from '@/lib/supabase/browser'
 
@@ -9,7 +9,6 @@ function pseudoToEmail(pseudo: string): string {
 }
 
 export default function LoginForm() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const [pseudo, setPseudo] = useState('')
   const [password, setPassword] = useState('')

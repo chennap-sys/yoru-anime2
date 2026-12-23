@@ -59,7 +59,7 @@ export default function StudioEpisodesPage() {
     setLoading(false)
   }
 
-  useEffect(() => { void fetchEpisodes() }, [seasonId])
+  useEffect(() => { void fetchEpisodes() }, [seasonId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function startEdit(ep: Episode) {
     setEditingId(ep.id)

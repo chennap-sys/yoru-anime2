@@ -40,7 +40,6 @@ export default function TenraiEpisodeSidebar({
 
   // Numéro de départ des épisodes de la page courante
   const pageStart = (page - 1) * 50 + 1
-  const pageEnd   = Math.min(page * 50, totalEpisodes || page * 50)
 
   return (
     <div className="rounded-xl bg-yoru-surface border border-white/10 flex flex-col max-h-[80vh] lg:max-h-[calc(100vh-10rem)]">
