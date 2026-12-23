@@ -11,6 +11,8 @@ const STATUS_MAP: Record<NonNullable<CatalogueQuery['status']>, TenraiAnime['sta
   ongoing:  'Currently Airing',
   finished: 'Finished Airing',
   upcoming: 'Not yet aired',
+  airing:   'Currently Airing',
+  complete: 'Finished Airing',
 }
 
 /**

@@ -150,8 +150,8 @@ export interface TenraiSingleResponse<T> {
 export interface CatalogueQuery {
   page?: number
   limit?: number
-  genre?: string    // Jikan genre ID (ex: "1" = Action)
-  type?: string     // 'tv' | 'movie' | 'ova' | 'ona' | 'special'
+  genre?: string
+  type?: string
   year?: number
   status?: 'ongoing' | 'finished' | 'upcoming' | 'airing' | 'complete'
   sort?: 'title' | 'popularity' | 'rating' | 'score' | 'start_date' | 'rank'
