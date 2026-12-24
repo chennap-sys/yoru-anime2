@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import VideoPlayer from '@/components/player/VideoPlayer'
 import EpisodePicker from '@/components/player/EpisodePicker'
+import { FavoriteButton } from '@/components/favorites/FavoriteButton'
 import type { TenraiAnime, TenraiRelation } from '@/lib/tenrai/types'
 
 export const revalidate = 300
@@ -49,6 +50,21 @@ export default async function AnimeDetailPage({
     .maybeSingle()
 
   const animeDbId: number | null = (dbAnime as { id?: number } | null)?.id ?? null
+
+  // Read initial favorite state for authenticated users
+  const { data: { user } } = await supabase.auth.getUser()
+  const isAuthenticated = !!user
+
+  let initialFavorited: boolean | null = false
+  if (user) {
+    const { data: wl } = await supabase
+      .from('watchlist')
+      .select('favorite')
+      .eq('user_id', user.id)
+      .eq('anime_id', animeId)
+      .maybeSingle()
+    initialFavorited = (wl as { favorite?: boolean } | null)?.favorite ?? false
+  }
 
   const cover = anime.images?.jpg?.large_image_url ?? anime.images?.jpg?.image_url ?? null
   const poster = anime.images?.jpg?.image_url ?? cover
@@ -91,6 +107,12 @@ export default async function AnimeDetailPage({
                 <Badge label={`★ ${anime.score.toFixed(1)}`} color="violet" />
               )}
             </div>
+
+            <FavoriteButton
+              animeId={animeId}
+              initialFavorited={initialFavorited}
+              isAuthenticated={isAuthenticated}
+            />
 
             <p className="text-white/70 text-sm">
               {anime.episodes !== null && anime.episodes !== undefined

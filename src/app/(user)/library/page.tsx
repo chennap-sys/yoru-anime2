@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { LibraryList } from '@/components/library/LibraryList'
+import { FavoritesSection } from '@/components/library/FavoritesSection'
 import { Spinner } from '@/components/ui/Spinner'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 
@@ -14,6 +15,7 @@ interface LibraryItem {
   anime_id: number
   status: string
   updated_at: string
+  favorite: boolean
 }
 
 interface WatchlistRow {
@@ -50,6 +52,7 @@ export default function LibraryPage() {
           anime_id: row.anime_id,
           status: row.status,
           updated_at: row.updated_at ?? '',
+          favorite: (row as unknown as { favorite?: boolean }).favorite ?? false,
         }))
         if (!cancelled) setItems(mapped)
       } catch (e) {
@@ -103,11 +106,14 @@ export default function LibraryPage() {
         {loading ? (
           <div className="flex justify-center py-16"><Spinner size="lg" /></div>
         ) : (
-          <LibraryList
-            items={items}
-            onChangeStatus={handleChangeStatus}
-            onRemove={handleRemove}
-          />
+          <>
+            <FavoritesSection items={items} />
+            <LibraryList
+              items={items}
+              onChangeStatus={handleChangeStatus}
+              onRemove={handleRemove}
+            />
+          </>
         )}
       </div>
     </main>

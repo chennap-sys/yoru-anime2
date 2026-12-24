@@ -1,7 +1,7 @@
 // ============================================================
 // YORU — API Route: /api/library  (GET / POST / PATCH / DELETE)
 // CRUD on the user's watchlist table
-// Requirements: 9.1, 9.2, 9.3, 9.4, 9.6
+// Requirements: 9.1, 9.2, 9.3, 9.4, 9.6, 5.4, 6.6
 // ============================================================
 
 import { NextRequest, NextResponse } from 'next/server'
