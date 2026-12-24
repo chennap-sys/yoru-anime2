@@ -304,9 +304,7 @@ export default function StudioAnimeEditPage() {
           </div>
         </form>
 
-        {process.env.NEXT_PUBLIC_VF_SOURCES_ENABLED === 'true' && (
-          <VfSyncPanel animeId={animeId} />
-        )}
+        <VfSyncPanel animeId={animeId} />
       </div>
 
       <ConfirmModal
