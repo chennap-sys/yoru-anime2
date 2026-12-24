@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implement YORU — a full-stack anime streaming platform — using Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, Supabase (PostgreSQL + Auth), and the Tenrai API. Tasks are ordered foundation-first: project scaffold → database → service layer → UI components → YORU Player → auth → user features → YORU Studio → testing.
+Implement YORU — a full-stack anime streaming platform — using Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, Supabase (PostgreSQL + Auth), and the Tenrai API. Tasks are ordered foundation-first: project scaffold → database → service layer → UI components → YORU Player → auth → user features → YORU Studio → testing → VF/VOSTFR provider sources (feature-flagged section 18).
 
 ---
 
@@ -448,11 +448,102 @@ Implement YORU — a full-stack anime streaming platform — using Next.js 14 (A
 - [x] 17. Final checkpoint — Full integration
   - Run `tsc --noEmit` to confirm no TypeScript errors. Run the full test suite (`jest --runInBand` or `vitest run`). Ensure all 12 property tests pass with ≥ 100 iterations each. Ask the user if any final adjustments are needed before shipping.
 
+- [ ] 18. VF/VOSTFR sources — Provider integration (feature-flagged)
+  - [ ] 18.1 Add VF source configuration and feature flag
+    - Add env vars to `.env.example` / `.env.local`: `VF_SOURCES_ENABLED` (default `false`), `VF_PROVIDER_BASE_URL` (self-hosted Zero Mapper), `VF_PROVIDER_FALLBACK_BASE_URL` (self-hosted AnimeSamaApi), `VF_LANGUAGE_PREFERENCE` (`vf` | `vostfr`), `VF_INGESTION_MODE` (`iframe` default | `streams`)
+    - Implement `lib/vfsources/config.ts` reading these vars server-side only; export `isVfSourcesEnabled()`, `getProviderBaseUrl()`, `getFallbackBaseUrl()`, `getLanguagePreference()`, `getIngestionMode()`
+    - _Requirements: 19.1, 19.2, 19.12_
+
+  - [ ] 18.2 Write migration for `provider_mappings` and `video_sources` additions
+    - Create `provider_mappings` (anime_id, season_id, provider, provider_anime_slug, season_slug, language_categories, last_synced_at, status, timestamps) with `UNIQUE(anime_id, season_id, provider)` and cascade deletes
+    - Add `video_sources.needs_proxy boolean NOT NULL DEFAULT false`, `video_sources.iframe_authorised boolean NOT NULL DEFAULT false`, and `UNIQUE(episode_id, url)` constraint
+    - RLS: public SELECT, admin-only INSERT/UPDATE/DELETE on `provider_mappings`
+    - _Requirements: 19.3, 19.6_
+
+  - [ ] 18.3 Implement `lib/vfsources/client.ts` and `zeroMapper.ts` — Zero Mapper adapter
+    - Typed HTTP client for the self-hosted Zero Mapper instance (no rate-limit coupling with the Tenrai client)
+    - Adapters for `/map` (resolve MAL/`tenrai_id` → provider slug), `/animesama/map/:id` (seasons, VOSTFR/VF categories, season slugs), `/animesama/servers/:id/:episode` (servers per season + `sub|dub` category — collect `serverType` and embed player URLs first; these are the primary iframe ingestion input), `/animesama/hls/:id/:episode` (direct `.m3u8`/`.mp4` URLs, quality info, required Referer/User-Agent headers — fallback extraction only)
+    - Return structured error objects on 4xx/5xx/network failure — never throw raw stack traces
+    - _Requirements: 19.1, 19.9_
+
+  - [ ] 18.4 Implement `lib/vfsources/animesamaApi.ts` — fallback provider adapter
+    - AnimeSamaApi adapter: search, multi-season/film/OAV episode lists, server/embed player URL collection for Sibnet/Vidmoly/SmoothPre/SendVid hosts (preferred — feeds iframe ingestion), direct Mp4/M3U8 resolution as the stream-extraction fallback, native VOSTFR/VF language versions
+    - Selection rule: Zero Mapper first; on error or empty VF/VOSTFR result, fall back to AnimeSamaApi; on double failure, record `status='error'` and ingest nothing
+    - _Requirements: 19.1, 19.9_
+
+  - [ ] 18.5 Implement `lib/vfsources/sync.ts` — VF_Source_Service sync pipeline
+    - Resolve mapping via `provider_mappings` cache; on miss, call Provider mapping endpoints and persist the Provider_Mapping (slugs + language categories)
+    - For each Season and each language category (`vf`, `vostfr`), resolve per-episode sources iframe-first: collect servers-endpoint embed player URLs (`serverType` + embed URL) as the primary input; attempt `.m3u8`/`.mp4` extraction (hls endpoint, with provider-reported header requirements) only when no usable embed server exists, embeds fail, or `VF_INGESTION_MODE=streams`
+    - Write sync outcome (`ok` | `no_sources` | `error`) and `last_synced_at` on the mapping row; write an `audit_logs` entry per run (admin ID, anime, outcome, UTC timestamp)
+    - Never fabricate sources: an episode with no resolved URL yields no `video_sources` row
+    - _Requirements: 19.1, 19.3, 19.9, 19.11_
+
+  - [ ] 18.6 Implement `lib/vfsources/ingest.ts` — `video_sources` ingestion
+    - Map category → language label (`vf` | `vostfr`); set `provider` from the source adapter (`zero-mapper-animesama` | `animesama-api`)
+    - Iframe-first ingestion: embed URLs become rows with `source_type='iframe'`, `iframe_authorised=true`, `needs_proxy=false`
+    - mp4/hls fallback rows (no usable embed server, or `VF_INGESTION_MODE=streams`): set `source_type` from the stream URL and `needs_proxy=true` only when Referer/User-Agent headers or CORS restrictions are reported
+    - Honour `VF_INGESTION_MODE` (`iframe` default | `streams`) when choosing which path writes rows
+    - Skip ingestion when `(episode_id, url)` already exists (idempotent sync)
+    - Assign priority from `VF_LANGUAGE_PREFERENCE`: preferred language → `primary`/`secondary`, other → `external`/`fallback`
+    - Respect the ≤ 4 sources per episode cap across the mixed iframe/mp4/hls row set (stop inserting once full); set `active = true`
+    - _Requirements: 19.4, 19.5, 19.6, 13.2_
+
+  - [ ] 18.7 Implement `app/api/stream/[vid]/route.ts` — Source_Proxy passthrough (optional fallback path)
+    - Fallback-path task: exercised only when mp4/hls stream extraction is enabled; skipped entirely for iframe-mode ingestion — iframe sources never request this route
+    - Validate the referenced `video_sources` row exists and is `active`; return 404 otherwise
+    - Fetch the upstream URL server-side with the Referer/User-Agent headers recorded for the source; stream the body through to the client without full buffering
+    - Relay upstream status, `content-type`, and `content-length` unchanged; relay body bytes unchanged
+    - _Requirements: 19.7, 19.8_
+
+  - [ ] 18.8 Implement `app/api/studio/anime/[id]/sync/route.ts` and mappings routes
+    - `POST /api/studio/anime/[id]/sync`: `requireAdmin()`, gate on the feature flag, run `VF_Source_Service` for the Anime, return mapping/source counts
+    - `GET/DELETE /api/studio/anime/[id]/mappings`: list and delete stored `provider_mappings` rows, both admin-gated and audit-logged
+    - Non-admin requests to either route return Forbidden with no Provider call, no DB write, and no `audit_logs` entry
+    - _Requirements: 19.10, 19.11, 19.13_
+
+  - [ ] 18.9 Extend YORU Studio UI — VF source management
+    - Per-Anime "Sync sources" action on the anime edit page showing counts of mappings and ingested sources
+    - Mapping panel: stored Provider_Mappings with provider, slugs, language categories, last sync, status; delete action behind `ConfirmModal`
+    - Video source table: surface `language`, `provider`, `source_type`, `needs_proxy`; allow Admin override of priority, language, and active flags (existing `VideoSourceForm` extended)
+    - _Requirements: 19.10, 13.1, 13.4_
+
+  - [ ] 18.10 Extend YORU Player — iframe playback, fallback proxying, and language ordering
+    - Render iframe sources (`source_type='iframe'`, `iframe_authorised=true`) in the existing sandboxed `<iframe>` branch (Requirement 5.8); the browser plays the embed directly from the video host
+    - Pass `needsProxy` through `VideoSource`; when true (mp4/hls fallback sources only), load the stream (and hls.js playlists/segments) through `/api/stream/<source-id>` — iframe sources never request the proxy route
+    - An embed that fails to load within 10 seconds triggers the next-source fallback via `useFallback`
+    - Source fallback order remains ascending priority, which now encodes the VF-before-VOSTFR preference
+    - _Requirements: 5.9, 19.5, 19.7_
+
+  - [ ]* 18.11 Write property test for provider mapping persistence (Property 13)
+    - **Property 13: Provider mapping persistence prevents re-scraping**
+    - **Validates: Requirements 19.3**
+    - Persist a mapping, run a second sync with a mocked Provider client; assert zero outbound Provider calls
+    - Tag: `// Feature: yoru-anime-platform, Property 13: Provider mapping persistence prevents re-scraping`
+
+  - [ ]* 18.12 Write property test for VF ingestion invariants (Property 14)
+    - **Property 14: VF source ingestion preserves schema invariants**
+    - **Validates: Requirements 19.4, 19.5, 19.6, 13.2**
+    - Generate arbitrary episode/source batches; assert cap ≤ 4, no `(episode_id, url)` duplicates, language ∈ {`vf`, `vostfr`}, and preference-ordered priorities
+    - Tag: `// Feature: yoru-anime-platform, Property 14: VF source ingestion preserves schema invariants`
+
+  - [ ]* 18.13 Write property test for Source_Proxy passthrough (Property 15)
+    - **Property 15: Source_Proxy passthrough preserves stream content**
+    - **Validates: Requirements 19.7, 19.8**
+    - With a mocked upstream, assert proxied responses preserve content-type, content-length, and body bytes exactly
+    - Tag: `// Feature: yoru-anime-platform, Property 15: Source_Proxy passthrough preserves stream content`
+
+  - [ ]* 18.14 Write unit tests for feature flag, embed ingestion, and graceful degradation
+    - Flag disabled → sync route returns `feature_disabled` with no Provider call; no VF sources appear in playback
+    - Embed ingestion → servers-endpoint embed URLs produce `video_sources` rows with `source_type='iframe'`, `iframe_authorised=true`, `needs_proxy=false`; mp4/hls fallback rows keep `needs_proxy=true` only when headers/CORS are required
+    - Provider failure/timeout/empty VF → sync records `error`/`no_sources`, no rows ingested, playback falls back to existing sources with VOSTFR/unavailable state
+    - _Requirements: 19.2, 19.9_
+
+
 ---
 
 ## Notes
 
-- Tasks marked with `*` are optional and can be skipped for a faster MVP, but all 12 property tests are strongly recommended before shipping.
+- Tasks marked with `*` are optional and can be skipped for a faster MVP, but all 15 property tests are strongly recommended before shipping.
 - Each task references specific requirements for full traceability.
 - Property tests use **fast-check** (MIT licence) with a minimum of 100 iterations per property.
 - All Studio routes must call `requireAdmin()` before touching any data.
@@ -478,7 +569,12 @@ Implement YORU — a full-stack anime streaming platform — using Next.js 14 (A
     { "id": 9, "tasks": ["13.3", "13.4", "14.1", "15.1"] },
     { "id": 10, "tasks": ["13.5", "13.6", "14.2", "14.3", "14.4", "15.2", "15.3"] },
     { "id": 11, "tasks": ["15.4", "15.5", "16.1", "16.2"] },
-    { "id": 12, "tasks": ["15.6"] }
+    { "id": 12, "tasks": ["15.6"] },
+    { "id": 13, "tasks": ["18.1", "18.2", "18.3", "18.4"] },
+    { "id": 14, "tasks": ["18.5", "18.6", "18.7", "18.9"] },
+    { "id": 15, "tasks": ["18.8", "18.10", "18.11", "18.12", "18.13", "18.14"] }
   ]
 }
 ```
+- VF/VOSTFR sources come from unofficial community providers (no public API/embed exists on Crunchyroll, ADN, or Netflix). The whole section 18 pipeline is gated behind `VF_SOURCES_ENABLED` (default `false`) and can be disabled without redeploying code paths outside the flag check.
+- Provider lookups happen server-side during Admin-triggered sync runs only, never at watch time. Iframe playback goes browser → video host inside a sandboxed iframe; the Source_Proxy route (`/api/stream/[vid]`) serves only the optional mp4/hls extraction fallback.
