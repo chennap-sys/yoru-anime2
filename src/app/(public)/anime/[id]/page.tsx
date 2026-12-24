@@ -67,7 +67,7 @@ export default async function AnimeDetailPage({
       <div className="mx-auto max-w-7xl px-4 -mt-20 pb-16">
         <div className="flex flex-col sm:flex-row gap-6">
           {/* Poster — taille réduite */}
-          <div className="w-36 sm:w-44 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-yoru-surface border border-white/10 shadow-2xl">
+          <div className="relative w-36 sm:w-44 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-yoru-surface border border-white/10 shadow-2xl">
             <ImageWithFallback src={poster} alt={`Affiche de ${anime.title}`} fill className="object-cover" />
           </div>
 
