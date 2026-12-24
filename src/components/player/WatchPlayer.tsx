@@ -2,7 +2,7 @@
 // ============================================================
 // YORU — WatchPlayer
 // Wrapper client autour de YoruPlayer avec sélecteur de
-// fournisseur manuel (MegaPlay, VidCloud, etc.)
+// fournisseur manuel (Anixo, MegaPlay, etc.) + Sub/Dub toggle.
 // ============================================================
 
 import { useState } from 'react'
@@ -28,16 +28,23 @@ export default function WatchPlayer({
   isAuthenticated = false,
 }: WatchPlayerProps) {
   const [activeSourceId, setActiveSourceId] = useState(sources[0]?.id ?? '')
+  const [audioTrack, setAudioTrack] = useState<'sub' | 'dub'>('sub')
 
-  // Source active : celle sélectionnée par l'utilisateur
-  const activeSource = sources.find(s => s.id === activeSourceId) ?? sources[0]
+  // Remplace la piste audio dans l'URL si elle contient track= ou /sub /dub
+  function applyAudioTrack(url: string, track: 'sub' | 'dub'): string {
+    return url
+      .replace(/[?&]track=(sub|dub)/, `?track=${track}`)
+      .replace(/(\/)(sub|dub)(\/|$)/, `$1${track}$3`)
+  }
 
-  // On ne passe que la source active à YoruPlayer
-  const activeSources: VideoSource[] = activeSource ? [activeSource] : sources
+  const activeSources: VideoSource[] = sources
+    .filter(s => s.id === activeSourceId || sources.length === 1)
+    .slice(0, 1)
+    .map(s => ({ ...s, url: applyAudioTrack(s.url, audioTrack) }))
 
   const providers = sources.map((s, i) => ({
     id: s.id,
-    label: s.provider.replace(/\.(buzz|sbs|se|to|su)$/, '') || `Source ${i + 1}`,
+    label: s.provider.replace(/\.(buzz|sbs|se|to|su|cyou|net)$/, '') || `Source ${i + 1}`,
     url: s.url,
   }))
 
@@ -51,11 +58,44 @@ export default function WatchPlayer({
         savedTimestamp={savedTimestamp}
         isAuthenticated={isAuthenticated}
       />
-      <ProviderSelector
-        providers={providers}
-        activeId={activeSourceId}
-        onSelect={setActiveSourceId}
-      />
+
+      {/* Contrôles : fournisseur + audio */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+
+        {/* Sélecteur fournisseur */}
+        <ProviderSelector
+          providers={providers}
+          activeId={activeSourceId}
+          onSelect={setActiveSourceId}
+        />
+
+        {/* Sub / Dub toggle */}
+        <div className="flex items-center gap-1.5">
+          <span className="text-white/40 text-xs uppercase tracking-wide shrink-0">Audio :</span>
+          <button
+            onClick={() => setAudioTrack('sub')}
+            aria-current={audioTrack === 'sub' ? 'true' : undefined}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+              audioTrack === 'sub'
+                ? 'bg-yoru-pink text-white border-yoru-pink'
+                : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white border-white/10'
+            }`}
+          >
+            🇯🇵 Sub
+          </button>
+          <button
+            onClick={() => setAudioTrack('dub')}
+            aria-current={audioTrack === 'dub' ? 'true' : undefined}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+              audioTrack === 'dub'
+                ? 'bg-yoru-violet-light text-white border-yoru-violet-light'
+                : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white border-white/10'
+            }`}
+          >
+            🇺🇸 Dub
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
