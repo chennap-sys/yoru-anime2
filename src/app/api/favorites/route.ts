@@ -14,7 +14,7 @@ function authError() {
 
 const FavoriteSchema = z.object({
   anime_id: z.number().int().positive({ message: 'anime_id must be a positive integer' }),
-  favorite: z.boolean({ invalid_type_error: 'favorite must be a boolean' }),
+  favorite: z.boolean(),
 })
 
 export async function POST(request: NextRequest) {
@@ -30,8 +30,11 @@ export async function POST(request: NextRequest) {
   const parsed = FavoriteSchema.safeParse(body)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
-    const field = issue.path[0] as string
-    return NextResponse.json({ error: issue.message, field }, { status: 400 })
+    const field = String(issue.path[0] ?? 'unknown')
+    const message = field === 'favorite'
+      ? 'favorite must be a boolean'
+      : issue.message
+    return NextResponse.json({ error: message, field }, { status: 400 })
   }
 
   const { anime_id, favorite } = parsed.data
