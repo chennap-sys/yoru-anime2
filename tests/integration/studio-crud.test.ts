@@ -18,7 +18,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { join, extname, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
 
@@ -66,12 +66,27 @@ describe('Studio CRUD — static assertions (task 15.6)', () => {
     }
   })
 
-  it('every Studio POST and PATCH handler validates its body with parseBody', () => {
+  it('every Studio POST and PATCH handler that consumes a body validates it with parseBody', () => {
     const studioDir = join(TEST_ROOT, 'src/app/api/studio')
     const routeFiles = collectFiles(studioDir, name => name === 'route.ts')
     for (const file of routeFiles) {
       const source = readFileSync(file, 'utf8')
-      if (source.includes('export async function POST')) {
+
+      // Body-less POST exemption: routes whose POST handler consumes no JSON
+      // body legitimately skip parseBody — there is no request body to
+      // validate. The VF source sync trigger (Req 19.10,
+      // anime/[id]/sync/route.ts) is exactly such a body-less POST: it takes
+      // its target from the route parameter and passes no body downstream.
+      // Two narrow signals identify it, so every body-consuming POST stays
+      // covered: the route file is the sync trigger itself, or its POST
+      // handler binds the request under an intentionally-unused name
+      // (leading underscore), the codebase convention for body-less handlers.
+      const relPath = relative(studioDir, file).split(sep).join('/')
+      const isBodyLessPostRoute =
+        relPath === 'anime/[id]/sync/route.ts' ||
+        /export async function POST\s*\(\s*_/.test(source)
+
+      if (source.includes('export async function POST') && !isBodyLessPostRoute) {
         expect(source.includes('parseBody'), `${file} POST must call parseBody`).toBe(true)
       }
       if (source.includes('export async function PATCH')) {

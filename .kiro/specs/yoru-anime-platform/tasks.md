@@ -428,7 +428,7 @@ Implement YORU — a full-stack anime streaming platform — using Next.js 14 (A
     - Display watch history and library statistics for selected user (no password hash)
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5_
 
-  - [ ]* 15.6 Write integration tests for YORU Studio CRUD
+  - [x]* 15.6 Write integration tests for YORU Studio CRUD
     - Admin can create, read, update, and delete an anime
     - Deleting an anime cascades to seasons, episodes, video sources
     - Non-admin request to Studio routes returns 403
@@ -448,7 +448,7 @@ Implement YORU — a full-stack anime streaming platform — using Next.js 14 (A
 - [x] 17. Final checkpoint — Full integration
   - Run `tsc --noEmit` to confirm no TypeScript errors. Run the full test suite (`jest --runInBand` or `vitest run`). Ensure all 12 property tests pass with ≥ 100 iterations each. Ask the user if any final adjustments are needed before shipping.
 
-- [ ] 18. VF/VOSTFR sources — Provider integration (feature-flagged)
+- [x] 18. VF/VOSTFR sources — Provider integration (feature-flagged)
   - [x] 18.1 Add VF source configuration and feature flag
     - Add env vars to `.env.example` / `.env.local`: `VF_SOURCES_ENABLED` (default `false`), `VF_PROVIDER_BASE_URL` (self-hosted Zero Mapper), `VF_PROVIDER_FALLBACK_BASE_URL` (self-hosted AnimeSamaApi), `VF_LANGUAGE_PREFERENCE` (`vf` | `vostfr`), `VF_INGESTION_MODE` (`iframe` default | `streams`)
     - Implement `lib/vfsources/config.ts` reading these vars server-side only; export `isVfSourcesEnabled()`, `getProviderBaseUrl()`, `getFallbackBaseUrl()`, `getLanguagePreference()`, `getIngestionMode()`
@@ -488,51 +488,51 @@ Implement YORU — a full-stack anime streaming platform — using Next.js 14 (A
     - Respect the ≤ 4 sources per episode cap across the mixed iframe/mp4/hls row set (stop inserting once full); set `active = true`
     - _Requirements: 19.4, 19.5, 19.6, 13.2_
 
-  - [ ] 18.7 Implement `app/api/stream/[vid]/route.ts` — Source_Proxy passthrough (optional fallback path)
+  - [x] 18.7 Implement `app/api/stream/[vid]/route.ts` — Source_Proxy passthrough (optional fallback path)
     - Fallback-path task: exercised only when mp4/hls stream extraction is enabled; skipped entirely for iframe-mode ingestion — iframe sources never request this route
     - Validate the referenced `video_sources` row exists and is `active`; return 404 otherwise
     - Fetch the upstream URL server-side with the Referer/User-Agent headers recorded for the source; stream the body through to the client without full buffering
     - Relay upstream status, `content-type`, and `content-length` unchanged; relay body bytes unchanged
     - _Requirements: 19.7, 19.8_
 
-  - [ ] 18.8 Implement `app/api/studio/anime/[id]/sync/route.ts` and mappings routes
+  - [x] 18.8 Implement `app/api/studio/anime/[id]/sync/route.ts` and mappings routes
     - `POST /api/studio/anime/[id]/sync`: `requireAdmin()`, gate on the feature flag, run `VF_Source_Service` for the Anime, return mapping/source counts
     - `GET/DELETE /api/studio/anime/[id]/mappings`: list and delete stored `provider_mappings` rows, both admin-gated and audit-logged
     - Non-admin requests to either route return Forbidden with no Provider call, no DB write, and no `audit_logs` entry
     - _Requirements: 19.10, 19.11, 19.13_
 
-  - [ ] 18.9 Extend YORU Studio UI — VF source management
+  - [x] 18.9 Extend YORU Studio UI — VF source management
     - Per-Anime "Sync sources" action on the anime edit page showing counts of mappings and ingested sources
     - Mapping panel: stored Provider_Mappings with provider, slugs, language categories, last sync, status; delete action behind `ConfirmModal`
     - Video source table: surface `language`, `provider`, `source_type`, `needs_proxy`; allow Admin override of priority, language, and active flags (existing `VideoSourceForm` extended)
     - _Requirements: 19.10, 13.1, 13.4_
 
-  - [ ] 18.10 Extend YORU Player — iframe playback, fallback proxying, and language ordering
+  - [x] 18.10 Extend YORU Player — iframe playback, fallback proxying, and language ordering
     - Render iframe sources (`source_type='iframe'`, `iframe_authorised=true`) in the existing sandboxed `<iframe>` branch (Requirement 5.8); the browser plays the embed directly from the video host
     - Pass `needsProxy` through `VideoSource`; when true (mp4/hls fallback sources only), load the stream (and hls.js playlists/segments) through `/api/stream/<source-id>` — iframe sources never request the proxy route
     - An embed that fails to load within 10 seconds triggers the next-source fallback via `useFallback`
     - Source fallback order remains ascending priority, which now encodes the VF-before-VOSTFR preference
     - _Requirements: 5.9, 19.5, 19.7_
 
-  - [ ]* 18.11 Write property test for provider mapping persistence (Property 13)
+  - [x]* 18.11 Write property test for provider mapping persistence (Property 13)
     - **Property 13: Provider mapping persistence prevents re-scraping**
     - **Validates: Requirements 19.3**
     - Persist a mapping, run a second sync with a mocked Provider client; assert zero outbound Provider calls
     - Tag: `// Feature: yoru-anime-platform, Property 13: Provider mapping persistence prevents re-scraping`
 
-  - [ ]* 18.12 Write property test for VF ingestion invariants (Property 14)
+  - [x]* 18.12 Write property test for VF ingestion invariants (Property 14)
     - **Property 14: VF source ingestion preserves schema invariants**
     - **Validates: Requirements 19.4, 19.5, 19.6, 13.2**
     - Generate arbitrary episode/source batches; assert cap ≤ 4, no `(episode_id, url)` duplicates, language ∈ {`vf`, `vostfr`}, and preference-ordered priorities
     - Tag: `// Feature: yoru-anime-platform, Property 14: VF source ingestion preserves schema invariants`
 
-  - [ ]* 18.13 Write property test for Source_Proxy passthrough (Property 15)
+  - [x]* 18.13 Write property test for Source_Proxy passthrough (Property 15)
     - **Property 15: Source_Proxy passthrough preserves stream content**
     - **Validates: Requirements 19.7, 19.8**
     - With a mocked upstream, assert proxied responses preserve content-type, content-length, and body bytes exactly
     - Tag: `// Feature: yoru-anime-platform, Property 15: Source_Proxy passthrough preserves stream content`
 
-  - [ ]* 18.14 Write unit tests for feature flag, embed ingestion, and graceful degradation
+  - [x]* 18.14 Write unit tests for feature flag, embed ingestion, and graceful degradation
     - Flag disabled → sync route returns `feature_disabled` with no Provider call; no VF sources appear in playback
     - Embed ingestion → servers-endpoint embed URLs produce `video_sources` rows with `source_type='iframe'`, `iframe_authorised=true`, `needs_proxy=false`; mp4/hls fallback rows keep `needs_proxy=true` only when headers/CORS are required
     - Provider failure/timeout/empty VF → sync records `error`/`no_sources`, no rows ingested, playback falls back to existing sources with VOSTFR/unavailable state
