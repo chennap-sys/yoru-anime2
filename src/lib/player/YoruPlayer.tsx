@@ -88,7 +88,7 @@ export default function YoruPlayer({
           className="w-full h-full"
           allowFullScreen
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-popups"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox"
           title="YORU Player"
           onLoad={onIframeLoaded}
           onError={onSourceError}

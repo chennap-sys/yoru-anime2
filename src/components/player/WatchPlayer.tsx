@@ -37,7 +37,6 @@ export default function WatchPlayer({
       .replace(/([?&]track=)(sub|dub)/, `$1${track}`)     // Anixo: ?track=sub
       .replace(/(\/)(sub|dub)(\/|$)/, `$1${track}$3`)     // MegaPlay: /sub
   }
-
   const activeSources: VideoSource[] = sources
     .filter(s => s.id === activeSourceId || sources.length === 1)
     .slice(0, 1)
@@ -70,7 +69,7 @@ export default function WatchPlayer({
           onSelect={setActiveSourceId}
         />
 
-        {/* Sub / Dub toggle */}
+        {/* VOSTFR / VF toggle */}
         <div className="flex items-center gap-1.5">
           <span className="text-white/40 text-xs uppercase tracking-wide shrink-0">Audio :</span>
           <button
@@ -82,7 +81,7 @@ export default function WatchPlayer({
                 : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white border-white/10'
             }`}
           >
-            🇯🇵 Sub
+            🇯🇵 VOSTFR
           </button>
           <button
             onClick={() => setAudioTrack('dub')}
@@ -93,7 +92,7 @@ export default function WatchPlayer({
                 : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white border-white/10'
             }`}
           >
-            🇺🇸 Dub
+            🇫🇷 VF
           </button>
         </div>
       </div>
