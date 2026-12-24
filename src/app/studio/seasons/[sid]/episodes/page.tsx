@@ -38,6 +38,7 @@ interface VideoSourceRow {
   language: string
   priority: 'primary' | 'secondary' | 'external' | 'fallback'
   active: boolean
+  needs_proxy: boolean
 }
 
 interface EpisodeDraft {
@@ -99,7 +100,7 @@ export default function StudioSeasonEpisodesPage() {
     if (eps.length > 0) {
       const { data: sourceData } = await supabase
         .from('video_sources')
-        .select('id, episode_id, provider, source_type, url, language, priority, active')
+        .select('id, episode_id, provider, source_type, url, language, priority, active, needs_proxy')
         .in('episode_id', eps.map(e => e.id))
       const map: Record<number, VideoSourceRow[]> = {}
       for (const src of (sourceData ?? []) as VideoSourceRow[]) {
@@ -329,7 +330,9 @@ export default function StudioSeasonEpisodesPage() {
               <ul className="space-y-1">
                 {(sources[ep.id] ?? []).map(src => (
                   <li key={src.id} className="text-sm text-white/80">
-                    {src.provider} — {src.source_type.toUpperCase()} — {src.language} — {src.priority} {src.active ? '' : '(inactive)'}
+                    {src.provider} — {src.source_type.toUpperCase()} — {src.language} — {src.priority}
+                    {src.needs_proxy && <span className="ml-2 rounded px-1 py-0.5 text-xs bg-yellow-500/20 text-yellow-300">proxy</span>}
+                    {!src.active && <span className="ml-2 text-white/40">(inactive)</span>}
                   </li>
                 ))}
                 {(sources[ep.id] ?? []).length === 0 && (

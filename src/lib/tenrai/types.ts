@@ -192,6 +192,8 @@ export interface VideoSource {
   priority: 'primary' | 'secondary' | 'external' | 'fallback'
   active: boolean
   provider: string
+  /** When true, mp4/hls sources must be loaded via /api/stream/<id> to inject upstream headers server-side. Iframe sources never use the proxy. */
+  needsProxy?: boolean
 }
 
 // Subtitle / audio track

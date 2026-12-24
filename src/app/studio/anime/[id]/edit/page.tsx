@@ -10,6 +10,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createBrowserClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/studio/ConfirmModal'
+import { VfSyncPanel } from '@/components/studio/VfSyncPanel'
 
 type FieldErrors = Record<string, string[]>
 
@@ -302,6 +303,10 @@ export default function StudioAnimeEditPage() {
             <Link href="/studio/anime" className="text-sm text-white/60 hover:text-white">Annuler</Link>
           </div>
         </form>
+
+        {process.env.NEXT_PUBLIC_VF_SOURCES_ENABLED === 'true' && (
+          <VfSyncPanel animeId={animeId} />
+        )}
       </div>
 
       <ConfirmModal

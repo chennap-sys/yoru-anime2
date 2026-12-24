@@ -1,11 +1,27 @@
 'use client'
-// Requirements: 5.1, 5.4, 5.8, 5.9, 5.10, 6.2
+// Requirements: 5.1, 5.4, 5.8, 5.9, 5.10, 6.2, 19.5, 19.7
 import { useRef, useState } from 'react'
 import { useHls } from './useHls'
 import { useFallback } from './useFallback'
 import { useProgress } from './useProgress'
 import type { VideoSource, Track } from '@/lib/tenrai/types'
 
+// ── Priority ordering ──────────────────────────────────────────────────────
+const PRIORITY_ORDER: Record<VideoSource['priority'], number> = {
+  primary: 0,
+  secondary: 1,
+  external: 2,
+  fallback: 3,
+}
+
+/** Pure helper: returns sources sorted ascending by priority (primary first). */
+export function sortSourcesByPriority(sources: VideoSource[]): VideoSource[] {
+  return [...sources].sort(
+    (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
+  )
+}
+
+// ── Component ──────────────────────────────────────────────────────────────
 interface PlayerProps {
   sources: VideoSource[]
   episodeId: number
@@ -24,10 +40,24 @@ export default function YoruPlayer({
 }: PlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [showResumePrompt, setShowResumePrompt] = useState(!!savedTimestamp)
-  const { currentSource, allSourcesFailed, onSourceError } = useFallback({ sources })
+
+  // Sort sources by priority before passing to useFallback (primary → secondary → external → fallback)
+  const sortedSources = sortSourcesByPriority(sources)
+
+  const { currentSource, allSourcesFailed, onSourceError, onIframeLoaded } = useFallback({ sources: sortedSources })
+
+  // Resolve proxy URL for mp4/hls sources that require server-side header injection
+  const resolvedMp4Url =
+    currentSource?.type === 'mp4'
+      ? currentSource.needsProxy && currentSource.id
+        ? `/api/stream/${currentSource.id}`
+        : currentSource.url
+      : undefined
 
   useHls({
-    url: currentSource?.type !== 'iframe' ? (currentSource?.url ?? '') : '',
+    url: currentSource?.type === 'hls' ? currentSource.url : '',
+    sourceId: currentSource?.type === 'hls' ? currentSource.id : undefined,
+    needsProxy: currentSource?.type === 'hls' ? currentSource.needsProxy : false,
     videoRef,
     onError: (fatal) => { if (fatal) onSourceError() },
     onReady: () => {
@@ -53,11 +83,15 @@ export default function YoruPlayer({
     return (
       <div className="relative w-full aspect-video bg-black rounded-lg overflow-hidden">
         <iframe
+          key={currentSource.id}
           src={currentSource.url}
           className="w-full h-full"
           allowFullScreen
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-popups"
           title="YORU Player"
+          onLoad={onIframeLoaded}
+          onError={onSourceError}
         />
       </div>
     )
@@ -81,7 +115,7 @@ export default function YoruPlayer({
         className="w-full h-full"
         controls
         onEnded={onEnded}
-        src={currentSource.type === 'mp4' ? currentSource.url : undefined}
+        src={currentSource.type === 'mp4' ? resolvedMp4Url : undefined}
       />
       {subtitleTracks && subtitleTracks.length > 0 && subtitleTracks.map(t => (
         <track key={t.id} kind="subtitles" srcLang={t.language} label={t.label} src={t.src} />

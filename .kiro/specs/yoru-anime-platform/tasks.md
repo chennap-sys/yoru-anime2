@@ -449,36 +449,36 @@ Implement YORU — a full-stack anime streaming platform — using Next.js 14 (A
   - Run `tsc --noEmit` to confirm no TypeScript errors. Run the full test suite (`jest --runInBand` or `vitest run`). Ensure all 12 property tests pass with ≥ 100 iterations each. Ask the user if any final adjustments are needed before shipping.
 
 - [ ] 18. VF/VOSTFR sources — Provider integration (feature-flagged)
-  - [ ] 18.1 Add VF source configuration and feature flag
+  - [x] 18.1 Add VF source configuration and feature flag
     - Add env vars to `.env.example` / `.env.local`: `VF_SOURCES_ENABLED` (default `false`), `VF_PROVIDER_BASE_URL` (self-hosted Zero Mapper), `VF_PROVIDER_FALLBACK_BASE_URL` (self-hosted AnimeSamaApi), `VF_LANGUAGE_PREFERENCE` (`vf` | `vostfr`), `VF_INGESTION_MODE` (`iframe` default | `streams`)
     - Implement `lib/vfsources/config.ts` reading these vars server-side only; export `isVfSourcesEnabled()`, `getProviderBaseUrl()`, `getFallbackBaseUrl()`, `getLanguagePreference()`, `getIngestionMode()`
     - _Requirements: 19.1, 19.2, 19.12_
 
-  - [ ] 18.2 Write migration for `provider_mappings` and `video_sources` additions
+  - [x] 18.2 Write migration for `provider_mappings` and `video_sources` additions
     - Create `provider_mappings` (anime_id, season_id, provider, provider_anime_slug, season_slug, language_categories, last_synced_at, status, timestamps) with `UNIQUE(anime_id, season_id, provider)` and cascade deletes
     - Add `video_sources.needs_proxy boolean NOT NULL DEFAULT false`, `video_sources.iframe_authorised boolean NOT NULL DEFAULT false`, and `UNIQUE(episode_id, url)` constraint
     - RLS: public SELECT, admin-only INSERT/UPDATE/DELETE on `provider_mappings`
     - _Requirements: 19.3, 19.6_
 
-  - [ ] 18.3 Implement `lib/vfsources/client.ts` and `zeroMapper.ts` — Zero Mapper adapter
+  - [x] 18.3 Implement `lib/vfsources/client.ts` and `zeroMapper.ts` — Zero Mapper adapter
     - Typed HTTP client for the self-hosted Zero Mapper instance (no rate-limit coupling with the Tenrai client)
     - Adapters for `/map` (resolve MAL/`tenrai_id` → provider slug), `/animesama/map/:id` (seasons, VOSTFR/VF categories, season slugs), `/animesama/servers/:id/:episode` (servers per season + `sub|dub` category — collect `serverType` and embed player URLs first; these are the primary iframe ingestion input), `/animesama/hls/:id/:episode` (direct `.m3u8`/`.mp4` URLs, quality info, required Referer/User-Agent headers — fallback extraction only)
     - Return structured error objects on 4xx/5xx/network failure — never throw raw stack traces
     - _Requirements: 19.1, 19.9_
 
-  - [ ] 18.4 Implement `lib/vfsources/animesamaApi.ts` — fallback provider adapter
+  - [x] 18.4 Implement `lib/vfsources/animesamaApi.ts` — fallback provider adapter
     - AnimeSamaApi adapter: search, multi-season/film/OAV episode lists, server/embed player URL collection for Sibnet/Vidmoly/SmoothPre/SendVid hosts (preferred — feeds iframe ingestion), direct Mp4/M3U8 resolution as the stream-extraction fallback, native VOSTFR/VF language versions
     - Selection rule: Zero Mapper first; on error or empty VF/VOSTFR result, fall back to AnimeSamaApi; on double failure, record `status='error'` and ingest nothing
     - _Requirements: 19.1, 19.9_
 
-  - [ ] 18.5 Implement `lib/vfsources/sync.ts` — VF_Source_Service sync pipeline
+  - [x] 18.5 Implement `lib/vfsources/sync.ts` — VF_Source_Service sync pipeline
     - Resolve mapping via `provider_mappings` cache; on miss, call Provider mapping endpoints and persist the Provider_Mapping (slugs + language categories)
     - For each Season and each language category (`vf`, `vostfr`), resolve per-episode sources iframe-first: collect servers-endpoint embed player URLs (`serverType` + embed URL) as the primary input; attempt `.m3u8`/`.mp4` extraction (hls endpoint, with provider-reported header requirements) only when no usable embed server exists, embeds fail, or `VF_INGESTION_MODE=streams`
     - Write sync outcome (`ok` | `no_sources` | `error`) and `last_synced_at` on the mapping row; write an `audit_logs` entry per run (admin ID, anime, outcome, UTC timestamp)
     - Never fabricate sources: an episode with no resolved URL yields no `video_sources` row
     - _Requirements: 19.1, 19.3, 19.9, 19.11_
 
-  - [ ] 18.6 Implement `lib/vfsources/ingest.ts` — `video_sources` ingestion
+  - [x] 18.6 Implement `lib/vfsources/ingest.ts` — `video_sources` ingestion
     - Map category → language label (`vf` | `vostfr`); set `provider` from the source adapter (`zero-mapper-animesama` | `animesama-api`)
     - Iframe-first ingestion: embed URLs become rows with `source_type='iframe'`, `iframe_authorised=true`, `needs_proxy=false`
     - mp4/hls fallback rows (no usable embed server, or `VF_INGESTION_MODE=streams`): set `source_type` from the stream URL and `needs_proxy=true` only when Referer/User-Agent headers or CORS restrictions are reported

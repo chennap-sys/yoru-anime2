@@ -11,6 +11,8 @@ import type { RefObject } from 'react'
 
 export interface UseHlsOptions {
   url: string
+  sourceId?: string
+  needsProxy?: boolean
   videoRef: RefObject<HTMLVideoElement>
   onError?: (fatal: boolean) => void
   onReady?: () => void
@@ -20,13 +22,16 @@ export interface UseHlsOptions {
  * Manages an hls.js instance for a given URL and <video> element.
  * - Uses native HLS (Safari) when Hls.isSupported() returns false
  * - Destroys the instance on unmount or when url/videoRef changes
+ * - When needsProxy is true, loads through /api/stream/<sourceId> instead of raw url
  */
-export function useHls({ url, videoRef, onError, onReady }: UseHlsOptions) {
+export function useHls({ url, sourceId, needsProxy, videoRef, onError, onReady }: UseHlsOptions) {
   const hlsRef = useRef<InstanceType<typeof import('hls.js').default> | null>(null)
+
+  const resolvedUrl = needsProxy && sourceId ? `/api/stream/${sourceId}` : url
 
   useEffect(() => {
     const video = videoRef.current
-    if (!video || !url) return
+    if (!video || !resolvedUrl) return
 
     let destroyed = false
 
@@ -45,11 +50,11 @@ export function useHls({ url, videoRef, onError, onReady }: UseHlsOptions) {
           if (!destroyed) onError?.(data.fatal)
         })
 
-        hls.loadSource(url)
+        hls.loadSource(resolvedUrl)
         hls.attachMedia(video!)
       } else if (video!.canPlayType('application/vnd.apple.mpegurl')) {
         // Native HLS (Safari)
-        video!.src = url
+        video!.src = resolvedUrl
         video!.addEventListener('loadedmetadata', () => onReady?.(), { once: true })
         video!.addEventListener('error', () => onError?.(true), { once: true })
       } else {
@@ -71,7 +76,7 @@ export function useHls({ url, videoRef, onError, onReady }: UseHlsOptions) {
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url])
+  }, [resolvedUrl])
 
   return { hlsRef }
 }
