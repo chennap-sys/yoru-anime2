@@ -30,11 +30,12 @@ export default function WatchPlayer({
   const [activeSourceId, setActiveSourceId] = useState(sources[0]?.id ?? '')
   const [audioTrack, setAudioTrack] = useState<'sub' | 'dub'>('sub')
 
-  // Remplace la piste audio dans l'URL si elle contient track= ou /sub /dub
+  // Remplace la piste audio dans l'URL selon le format du fournisseur
   function applyAudioTrack(url: string, track: 'sub' | 'dub'): string {
     return url
-      .replace(/[?&]track=(sub|dub)/, `?track=${track}`)
-      .replace(/(\/)(sub|dub)(\/|$)/, `$1${track}$3`)
+      .replace(/([?&]lang=)(sub|dub)/, `$1${track}`)      // JustPlay: ?lang=sub
+      .replace(/([?&]track=)(sub|dub)/, `$1${track}`)     // Anixo: ?track=sub
+      .replace(/(\/)(sub|dub)(\/|$)/, `$1${track}$3`)     // MegaPlay: /sub
   }
 
   const activeSources: VideoSource[] = sources
